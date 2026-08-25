@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT Service Pro — IT Service Management Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: { prompt: ['Prompt', 'sans-serif'] },
+      colors: {
+        brand:  '#2563EB',
+        ink:    '#1E293B',
+        page:   '#F4F6FA'
+      }
+    }
+  }
+}
+</script>
+<style type="text/tailwindcss">
+  html, body { @apply font-prompt; }
+  body { @apply bg-page dark:bg-slate-950 text-ink dark:text-slate-200; }
+
+  /* ---------- Card system ---------- */
+  .card       { @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_2px_rgba(16,24,40,.05)]; }
+  .card-head  { @apply flex items-center justify-between px-4 pt-3.5 pb-2; }
+  .card-title { @apply text-[13.5px] font-semibold text-ink dark:text-slate-100; }
+  .card-sub   { @apply text-[11px] font-normal text-slate-400 dark:text-slate-500 ml-1; }
+  .view-all   { @apply text-[11px] text-brand hover:underline font-medium; }
+
+  /* ---------- Sidebar ---------- */
+  .nav-item   { @apply flex items-center gap-1.5 px-2 py-[6px] rounded-lg text-[10.5px] leading-[16px] whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer; }
+  .nav-item span { @apply truncate; }
+  .nav-item.active { @apply bg-brand text-white hover:bg-brand shadow-[0_2px_8px_rgba(37,99,235,.35)]; }
+  .nav-item svg { width:15px; height:15px; flex-shrink:0; }
+
+  /* ---------- Badges ---------- */
+  .badge      { @apply inline-flex items-center justify-center px-1 py-[1px] rounded text-[8.5px] font-medium leading-[15px] whitespace-nowrap; }
+  .b-critical { @apply bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400; }
+  .b-high     { @apply bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400; }
+  .b-medium   { @apply bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400; }
+  .b-low      { @apply bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400; }
+  .b-progress { @apply bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400; }
+  .b-pending  { @apply bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400; }
+  .b-approve  { @apply bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400; }
+  .b-wait     { @apply bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300; }
+  .b-active   { @apply text-red-500 text-[10.5px] font-semibold; }
+  .b-resolved { @apply text-emerald-500 text-[10.5px] font-semibold; }
+
+  /* ---------- Progress bars ---------- */
+  .bar-track  { @apply h-[9px] rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden; }
+  .bar-fill   { @apply h-full rounded-full; }
+
+  /* ---------- 24-column dashboard grid ---------- */
+  .g24 { display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:12px; }
+  .s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}
+  .s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}.s24{grid-column:span 24}
+  @media (max-width:1279px){ .g24>*{grid-column:span 12} }
+  @media (max-width:767px){ .g24>*{grid-column:span 24} }
+
+  /* ---------- Scrollbar ---------- */
+  .thin::-webkit-scrollbar{width:5px;height:5px}
+  .thin::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9px}
+  .dark .thin::-webkit-scrollbar-thumb{background:#334155}
+  .thin::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+
+<body class="antialiased">
+
+<!-- ============================= SIDEBAR ============================= -->
+<aside class="fixed inset-y-0 left-0 w-[192px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-40">
+
+  <!-- Logo -->
+  <div class="flex items-center gap-2.5 px-3.5 h-[62px] border-b border-slate-100 dark:border-slate-800 shrink-0">
+    <div class="w-[34px] h-[34px] rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_3px_10px_rgba(37,99,235,.35)]">
+      <i data-lucide="server-cog" class="w-[19px] h-[19px] text-white"></i>
+    </div>
+    <div class="leading-tight">
+      <div class="text-[13.5px] font-bold text-ink dark:text-slate-100">IT Service Pro</div>
+      <div class="text-[9.5px] text-slate-400">Hotel IT Operations</div>
+    </div>
+  </div>
+
+  <!-- Menu -->
+  <nav class="flex-1 overflow-y-auto thin px-2.5 py-2.5 space-y-[3px]">
+    <a class="nav-item active"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+
+    <a class="nav-item"><i data-lucide="headphones"></i><span class="flex-1">Service Desk</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="hotel"></i><span class="flex-1">Hotel Operations</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="network"></i><span class="flex-1">Infrastructure</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="box"></i><span class="flex-1">Asset &amp; CMDB</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="package"></i><span class="flex-1">Inventory &amp; Spare Parts</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="app-window"></i><span class="flex-1">Software &amp; License</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="wrench"></i><span class="flex-1">Preventive Maintenance</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="search-check"></i><span class="flex-1">Problem Management</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="git-compare"></i><span class="flex-1">Change Management</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="handshake"></i><span class="flex-1">Vendor &amp; Contract</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="shield-check"></i><span class="flex-1">Cybersecurity</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="database-backup"></i><span class="flex-1">Backup &amp; DR</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="book-open"></i><span class="flex-1">Knowledge Base</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="list-checks"></i><span class="flex-1">Service Catalog</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="bar-chart-3"></i><span class="flex-1">Reports &amp; KPI</span><i data-lucide="chevron-down" class="!w-3 !h-3 opacity-50"></i></a>
+    <a class="nav-item"><i data-lucide="calendar-range"></i><span>Planning &amp; Budget</span></a>
+    <a class="nav-item"><i data-lucide="sparkles"></i><span>AI Recommendations</span></a>
+    <a class="nav-item"><i data-lucide="settings"></i><span>Administration</span></a>
+  </nav>
+
+  <!-- System status -->
+  <div class="px-2.5 shrink-0">
+    <div class="rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 p-2.5">
+      <div class="text-[11px] font-semibold text-ink dark:text-slate-200 mb-1.5">System Status</div>
+      <div class="flex items-center gap-1.5 mb-1">
+        <span class="w-[7px] h-[7px] rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-medium">All Systems Operational</span>
+      </div>
+      <div class="text-[9.5px] text-slate-400 mb-2">Last Updated: 18 May 2026 09:30</div>
+      <button class="w-full text-[10.5px] py-[5px] rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand hover:text-brand transition">View System Health</button>
+    </div>
+  </div>
+
+  <!-- Hotel banner -->
+  <div class="px-2.5 pt-2.5 shrink-0">
+    <div class="relative rounded-lg overflow-hidden h-[128px]">
+      <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4c2a8a"/><stop offset="45%" stop-color="#a05a9e"/>
+            <stop offset="75%" stop-color="#e77a6b"/><stop offset="100%" stop-color="#f6b26b"/>
+          </linearGradient>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6a4a9a"/><stop offset="100%" stop-color="#2e1f52"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="130" fill="url(#sky)"/>
+        <circle cx="150" cy="52" r="13" fill="#ffd9a0" opacity=".85"/>
+        <rect y="86" width="200" height="44" fill="url(#sea)"/>
+        <!-- hotel -->
+        <rect x="66" y="30" width="34" height="58" fill="#2b2350" opacity=".92"/>
+        <rect x="100" y="44" width="26" height="44" fill="#332a5c" opacity=".92"/>
+        <rect x="46" y="56" width="20" height="32" fill="#2b2350" opacity=".92"/>
+        <g fill="#ffd9a0" opacity=".8">
+          <rect x="70" y="36" width="4" height="4"/><rect x="78" y="36" width="4" height="4"/><rect x="86" y="36" width="4" height="4"/>
+          <rect x="70" y="46" width="4" height="4"/><rect x="86" y="46" width="4" height="4"/><rect x="78" y="56" width="4" height="4"/>
+          <rect x="104" y="52" width="4" height="4"/><rect x="112" y="52" width="4" height="4"/><rect x="104" y="62" width="4" height="4"/>
+          <rect x="50" y="62" width="4" height="4"/><rect x="58" y="70" width="4" height="4"/>
+        </g>
+        <!-- palms -->
+        <g stroke="#1c1638" stroke-width="2" fill="none" opacity=".9">
+          <path d="M20 88 C18 76 16 70 14 62"/><path d="M14 62 C6 58 2 60 0 64"/><path d="M14 62 C22 56 28 58 31 62"/><path d="M14 62 C12 54 16 50 21 49"/>
+          <path d="M180 88 C182 78 184 72 186 66"/><path d="M186 66 C194 62 198 64 200 68"/><path d="M186 66 C178 60 172 62 170 66"/>
+        </g>
+        <g fill="#fff" opacity=".22">
+          <rect x="0" y="100" width="60" height="1.5" rx="1"/><rect x="120" y="112" width="70" height="1.5" rx="1"/>
+          <rect x="40" y="120" width="90" height="1.5" rx="1"/>
+        </g>
+      </svg>
+      <div class="absolute inset-x-0 bottom-0 p-2.5 text-center">
+        <div style="font-family:'Playfair Display',serif" class="text-white text-[12.5px] leading-tight drop-shadow">IT Excellence for<br>Exceptional Hospitality</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="px-3 py-2.5 text-[9px] text-slate-400 shrink-0 border-t border-slate-100 dark:border-slate-800 mt-2.5">
+    © 2026 IT Service Pro. All rights reserved.
+  </div>
+</aside>
+
+<!-- ============================= MAIN ============================= -->
+<div class="ml-[192px] min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 h-[62px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center gap-4 px-5">
+    <div class="leading-tight">
+      <h1 class="text-[19px] font-bold tracking-tight text-ink dark:text-slate-100">IT SERVICE MANAGEMENT</h1>
+      <p class="text-[10.5px] text-slate-400">Hotel IT Operations &amp; Smart Service Desk</p>
+    </div>
+
+    <div class="flex-1 flex justify-center">
+      <div class="relative w-full max-w-[270px]">
+        <i data-lucide="search" class="w-[14px] h-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input type="text" placeholder="Search tickets, assets, knowledge..."
+          class="w-full h-[34px] pl-9 pr-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[12px] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button class="relative w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+        <i data-lucide="bell" class="w-[17px] h-[17px] text-slate-500"></i>
+        <span class="absolute top-1 right-1 min-w-[15px] h-[15px] px-[3px] rounded-full bg-red-500 text-white text-[9px] font-semibold flex items-center justify-center">8</span>
+      </button>
+      <button class="relative w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+        <i data-lucide="mail" class="w-[17px] h-[17px] text-slate-500"></i>
+        <span class="absolute top-1 right-0.5 min-w-[16px] h-[15px] px-[3px] rounded-full bg-emerald-500 text-white text-[9px] font-semibold flex items-center justify-center">12</span>
+      </button>
+      <button class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+        <i data-lucide="layout-grid" class="w-[17px] h-[17px] text-slate-500"></i>
+      </button>
+      <button id="themeToggle" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+        <i data-lucide="moon" class="w-[17px] h-[17px] text-slate-500 dark:hidden"></i>
+        <i data-lucide="sun" class="w-[17px] h-[17px] text-amber-400 hidden dark:block"></i>
+      </button>
+
+      <div class="flex items-center gap-2 pl-2 ml-1 border-l border-slate-200 dark:border-slate-700 cursor-pointer">
+        <div class="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700 flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow">
+          <i data-lucide="user-round" class="w-[19px] h-[19px] text-white"></i>
+        </div>
+        <div class="leading-tight hidden lg:block">
+          <div class="text-[12px] font-semibold text-ink dark:text-slate-100">IT Manager</div>
+          <div class="text-[9.5px] text-slate-400">Administrator</div>
+        </div>
+        <i data-lucide="chevron-down" class="w-[15px] h-[15px] text-slate-400"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="flex-1 p-3 space-y-3">
+
+    <!-- ============ KPI ROW ============ -->
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+
+      <!-- 1 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="ticket" class="w-[19px] h-[19px] text-blue-600"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-blue-600">Open Tickets</div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">1,284</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↗</span>12% from last week</div>
+          </div>
+        </div>
+        <i data-lucide="inbox" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-blue-200 dark:text-blue-500/20"></i>
+      </div>
+
+      <!-- 2 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-red-50 dark:bg-red-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="alarm-clock" class="w-[19px] h-[19px] text-red-500"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-red-500">Overdue Tickets</div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">86</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-red-500">↗</span>8% from last week</div>
+          </div>
+        </div>
+        <i data-lucide="clock" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-red-200 dark:text-red-500/20"></i>
+      </div>
+
+      <!-- 3 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-[19px] h-[19px] text-emerald-500"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-emerald-600">SLA Compliance</div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">94.6%</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↗</span>16% from last week</div>
+          </div>
+        </div>
+        <i data-lucide="check" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-emerald-200 dark:text-emerald-500/20"></i>
+      </div>
+
+      <!-- 4 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="timer" class="w-[19px] h-[19px] text-sky-600"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-sky-600">First Response</div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">8 min</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↘</span>2 min from last week</div>
+          </div>
+        </div>
+        <i data-lucide="zap" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-sky-200 dark:text-sky-500/20"></i>
+      </div>
+
+      <!-- 5 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-indigo-50 dark:bg-indigo-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="gauge" class="w-[19px] h-[19px] text-indigo-500"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-indigo-500">MTTR</div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">2.4 ชม.</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↘</span>6% from last week</div>
+          </div>
+        </div>
+        <button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <i data-lucide="chevron-right" class="w-[14px] h-[14px] text-slate-400"></i>
+        </button>
+      </div>
+
+      <!-- 6 -->
+      <div class="card relative overflow-hidden p-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-[38px] h-[38px] rounded-lg bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center shrink-0">
+            <i data-lucide="star" class="w-[19px] h-[19px] text-amber-500 fill-amber-400"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-amber-500">CSAT <span class="text-slate-400 font-normal">(Avg.)</span></div>
+            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">4.8 / 5</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-red-500">↘</span>0.2 from last week</div>
+          </div>
+        </div>
+        <i data-lucide="smile" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-amber-200 dark:text-amber-500/20"></i>
+      </div>
+    </section>
+
+    <!-- ============ ROW 2 ============ -->
+    <section class="g24">
+
+      <!-- Ticket Overview -->
+      <div class="card s6 flex flex-col">
+        <div class="card-head"><h3 class="card-title">Ticket Overview</h3></div>
+        <div class="px-4 pb-4 flex-1 flex flex-col">
+          <div class="flex items-center gap-2">
+            <div class="relative w-[132px] h-[132px] shrink-0">
+              <canvas id="ticketDonut" class="max-w-full"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <div class="text-[19px] font-bold leading-none text-ink dark:text-slate-100">1,284</div>
+                <div class="text-[9.5px] text-slate-400 mt-0.5">Total Tickets</div>
+              </div>
+            </div>
+            <ul class="flex-1 space-y-[7px] text-[10.5px]">
+              <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#3B82F6]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">รอการรับเรื่อง</span><span class="font-medium">486</span><span class="text-slate-400">(38%)</span></li>
+              <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#EF4444]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">กำลังดำเนินการ</span><span class="font-medium">402</span><span class="text-slate-400">(31%)</span></li>
+              <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#F59E0B]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">รอข้อมูลเพิ่มเติม</span><span class="font-medium">186</span><span class="text-slate-400">(14%)</span></li>
+              <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#10B981]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">รออนุมัติ</span><span class="font-medium">112</span><span class="text-slate-400">(9%)</span></li>
+              <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#8B5CF6]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">ปิดแล้ว</span><span class="font-medium">98</span><span class="text-slate-400">(8%)</span></li>
+            </ul>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 mt-auto pt-3">
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2 text-center">
+              <div class="flex items-center justify-center gap-1 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-red-500"></span>Critical</div>
+              <div class="text-[15px] font-bold mt-0.5">42</div>
+            </div>
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2 text-center">
+              <div class="flex items-center justify-center gap-1 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-orange-500"></span>High</div>
+              <div class="text-[15px] font-bold mt-0.5">128</div>
+            </div>
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2 text-center">
+              <div class="flex items-center justify-center gap-1 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-amber-400"></span>Medium</div>
+              <div class="text-[15px] font-bold mt-0.5">628</div>
+            </div>
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2 text-center">
+              <div class="flex items-center justify-center gap-1 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-sky-500"></span>Low</div>
+              <div class="text-[15px] font-bold mt-0.5">486</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLA Trend -->
+      <div class="card s6">
+        <div class="card-head">
+          <h3 class="card-title">SLA Trend <span class="card-sub">(7 วันย้อนหลัง)</span></h3>
+        </div>
+        <div class="px-4 pb-3">
+          <div class="flex items-center justify-center gap-4 text-[9.5px] text-slate-500 mb-1">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-[2px] bg-[#3B82F6] rounded"></span>Ticket ทั้งหมด</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-[2px] bg-[#10B981] rounded"></span>ปิด Ticket</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-[2px] bg-[#8B5CF6] rounded"></span>SLA Compliance %</span>
+          </div>
+          <div class="flex items-center justify-center h-[212px]">
+            <canvas id="slaTrend" class="max-w-full"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Health -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">System Health</h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 grid grid-cols-3 gap-2">
+          <!-- tile template -->
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="wifi" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">Internet</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="check-circle" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">PMS <span class="text-slate-400 font-normal">(Opera)</span></div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="credit-card" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">POS <span class="text-slate-400 font-normal">(Simphony)</span></div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="wifi" class="w-[17px] h-[17px] text-amber-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">Guest Wi-Fi</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-amber-500"></span><span class="text-[9.5px] text-amber-600">Warning</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="monitor" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">IPTV</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="lock" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">Door Lock</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="cctv" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">CCTV</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="shield" class="w-[17px] h-[17px] text-emerald-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">AD / Domain</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-emerald-500"></span><span class="text-[9.5px] text-emerald-600">Up</span></div>
+          </div>
+          <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <i data-lucide="database-backup" class="w-[17px] h-[17px] text-red-500 mb-1"></i>
+            <div class="text-[10px] font-medium text-ink dark:text-slate-200 leading-tight">Backup</div>
+            <div class="flex items-center gap-1 mt-0.5"><span class="w-[5px] h-[5px] rounded-full bg-red-500"></span><span class="text-[9.5px] text-red-500">Down</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Major Incidents -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Major Incidents</h3><a class="view-all">View All</a></div>
+        <ul class="px-4 pb-2 divide-y divide-slate-100 dark:divide-slate-800">
+          <li class="flex items-start gap-2 py-2">
+            <span class="w-[22px] h-[22px] rounded-full bg-red-50 dark:bg-red-500/15 flex items-center justify-center shrink-0 mt-[1px]"><i data-lucide="alert-circle" class="w-[13px] h-[13px] text-red-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5"><span class="text-[10.5px] font-semibold text-brand">M-2026-0007</span><span class="text-[10.5px] text-ink dark:text-slate-200 truncate">Internet หลุดทั้งโรงแรม</span></div>
+              <div class="text-[9.5px] text-slate-400">Affected: All Departments</div>
+            </div>
+            <div class="text-right shrink-0"><div class="b-active">Active</div><div class="text-[9.5px] text-slate-400">09:05</div></div>
+          </li>
+          <li class="flex items-start gap-2 py-2">
+            <span class="w-[22px] h-[22px] rounded-full bg-orange-50 dark:bg-orange-500/15 flex items-center justify-center shrink-0 mt-[1px]"><i data-lucide="alert-triangle" class="w-[13px] h-[13px] text-orange-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5"><span class="text-[10.5px] font-semibold text-brand">M-2026-0005</span><span class="text-[10.5px] text-ink dark:text-slate-200 truncate">PMS ไม่สามารถใช้งานได้</span></div>
+              <div class="text-[9.5px] text-slate-400">Affected: Front Office</div>
+            </div>
+            <div class="text-right shrink-0"><div class="b-active">Active</div><div class="text-[9.5px] text-slate-400">08:40</div></div>
+          </li>
+          <li class="flex items-start gap-2 py-2">
+            <span class="w-[22px] h-[22px] rounded-full bg-orange-50 dark:bg-orange-500/15 flex items-center justify-center shrink-0 mt-[1px]"><i data-lucide="wifi-off" class="w-[13px] h-[13px] text-orange-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5"><span class="text-[10.5px] font-semibold text-brand">M-2026-0003</span><span class="text-[10.5px] text-ink dark:text-slate-200 truncate">Wi-Fi ห้องประชุมหลุดบ่อย</span></div>
+              <div class="text-[9.5px] text-slate-400">Affected: Meeting Room 1, 2</div>
+            </div>
+            <div class="text-right shrink-0"><div class="b-active">Active</div><div class="text-[9.5px] text-slate-400">08:15</div></div>
+          </li>
+          <li class="flex items-start gap-2 py-2">
+            <span class="w-[22px] h-[22px] rounded-full bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center shrink-0 mt-[1px]"><i data-lucide="printer" class="w-[13px] h-[13px] text-blue-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5"><span class="text-[10.5px] font-semibold text-brand">M-2026-0002</span><span class="text-[10.5px] text-ink dark:text-slate-200 truncate">Printer FO-01 กระดาษติด</span></div>
+              <div class="text-[9.5px] text-slate-400">Affected: Front Office</div>
+            </div>
+            <div class="text-right shrink-0"><div class="b-resolved">Resolved</div><div class="text-[9.5px] text-slate-400">07:30</div></div>
+          </li>
+          <li class="flex items-start gap-2 py-2">
+            <span class="w-[22px] h-[22px] rounded-full bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center shrink-0 mt-[1px]"><i data-lucide="tv" class="w-[13px] h-[13px] text-blue-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5"><span class="text-[10.5px] font-semibold text-brand">M-2026-0001</span><span class="text-[10.5px] text-ink dark:text-slate-200 truncate">IPTV บางช่องใช้งานไม่ได้</span></div>
+              <div class="text-[9.5px] text-slate-400">Affected: Guest Room Floor 6</div>
+            </div>
+            <div class="text-right shrink-0"><div class="b-resolved">Resolved</div><div class="text-[9.5px] text-slate-400">07:10</div></div>
+          </li>
+        </ul>
+        <div class="px-4 pb-3 text-right">
+          <a class="view-all inline-flex items-center gap-1">View All Major Incidents <i data-lucide="arrow-right" class="w-3 h-3"></i></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROW 3 ============ -->
+    <section class="g24">
+
+      <!-- Top 5 Categories -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Top 5 Categories</h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 pt-1 space-y-3">
+          <div class="flex items-center gap-2"><span class="w-[68px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Network</span><div class="bar-track flex-1"><div class="bar-fill bg-[#3B82F6]" style="width:100%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">312</span></div>
+          <div class="flex items-center gap-2"><span class="w-[68px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Internet</span><div class="bar-track flex-1"><div class="bar-fill bg-[#3B82F6]" style="width:79%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">248</span></div>
+          <div class="flex items-center gap-2"><span class="w-[68px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Guest Wi-Fi</span><div class="bar-track flex-1"><div class="bar-fill bg-[#3B82F6]" style="width:69%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">214</span></div>
+          <div class="flex items-center gap-2"><span class="w-[68px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">PMS</span><div class="bar-track flex-1"><div class="bar-fill bg-[#3B82F6]" style="width:56%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">176</span></div>
+          <div class="flex items-center gap-2"><span class="w-[68px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Hardware</span><div class="bar-track flex-1"><div class="bar-fill bg-[#3B82F6]" style="width:50%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">156</span></div>
+        </div>
+      </div>
+
+      <!-- Top 5 Affected Areas -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Top 5 Affected Areas</h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 pt-1 space-y-3">
+          <div class="flex items-center gap-2"><span class="w-[88px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Guest Room</span><div class="bar-track flex-1"><div class="bar-fill bg-[#6366F1]" style="width:100%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">512</span></div>
+          <div class="flex items-center gap-2"><span class="w-[88px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Front Office</span><div class="bar-track flex-1"><div class="bar-fill bg-[#6366F1]" style="width:69%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">246</span></div>
+          <div class="flex items-center gap-2"><span class="w-[88px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Restaurant / Outlet</span><div class="bar-track flex-1"><div class="bar-fill bg-[#6366F1]" style="width:52%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">184</span></div>
+          <div class="flex items-center gap-2"><span class="w-[88px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Meeting Room</span><div class="bar-track flex-1"><div class="bar-fill bg-[#6366F1]" style="width:43%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">152</span></div>
+          <div class="flex items-center gap-2"><span class="w-[88px] text-[10.5px] text-slate-600 dark:text-slate-400 shrink-0">Back Office</span><div class="bar-track flex-1"><div class="bar-fill bg-[#6366F1]" style="width:34%"></div></div><span class="w-[26px] text-right text-[10.5px] font-medium">120</span></div>
+        </div>
+      </div>
+
+      <!-- Hotel Impact -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Hotel Impact <span class="card-sub">(Guest Impact)</span></h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 flex items-center gap-2">
+          <div class="relative w-[118px] h-[118px] shrink-0">
+            <canvas id="impactDonut" class="max-w-full"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <div class="text-[19px] font-bold leading-none text-ink dark:text-slate-100">428</div>
+              <div class="text-[9.5px] text-slate-400 mt-0.5">Cases</div>
+            </div>
+          </div>
+          <ul class="flex-1 space-y-2.5 text-[9.5px] whitespace-nowrap">
+            <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#EF4444]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">High <span class="text-slate-400">(กระทบรุนแรง)</span></span><span class="font-medium">128</span><span class="text-slate-400">(30%)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#F97316]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">Moderate <span class="text-slate-400">(ปานกลาง)</span></span><span class="font-medium">156</span><span class="text-slate-400">(36%)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#FBBF24]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">Minor <span class="text-slate-400">(เล็กน้อย)</span></span><span class="font-medium">104</span><span class="text-slate-400">(24%)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#10B981]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">No Impact <span class="text-slate-400">(ไม่มีผล)</span></span><span class="font-medium">40</span><span class="text-slate-400">(10%)</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Quick Actions</h3></div>
+        <div class="px-4 pb-4 grid grid-cols-3 gap-2">
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="file-plus-2" class="w-[19px] h-[19px] text-brand"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">New Ticket</span>
+          </button>
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="concierge-bell" class="w-[19px] h-[19px] text-indigo-500"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">Service Request</span>
+          </button>
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="siren" class="w-[19px] h-[19px] text-red-500"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">Report Incident</span>
+          </button>
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="qr-code" class="w-[19px] h-[19px] text-slate-600 dark:text-slate-300"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">Asset QR Scan</span>
+          </button>
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="clipboard-check" class="w-[19px] h-[19px] text-emerald-500"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">Daily Checklist</span>
+          </button>
+          <button class="rounded-lg border border-slate-200/80 dark:border-slate-800 py-3 flex flex-col items-center gap-1.5 hover:border-brand hover:bg-blue-50/40 dark:hover:bg-blue-500/10 transition">
+            <i data-lucide="repeat" class="w-[19px] h-[19px] text-violet-500"></i><span class="text-[9.5px] text-slate-600 dark:text-slate-300">Shift Handover</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROW 4 ============ -->
+    <section class="g24">
+
+      <!-- Recent Tickets -->
+      <div class="card s8">
+        <div class="card-head"><h3 class="card-title">Recent Tickets</h3><a class="view-all">View All</a></div>
+        <div class="px-1.5 pb-3 overflow-x-auto thin">
+          <table class="w-full text-[8.5px] border-collapse whitespace-nowrap">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Ticket ID</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">เรื่อง</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Area</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Priority</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">SLA</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">สถานะ</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">ผู้รับผิดชอบ</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">อัพเดทล่าสุด</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0184</td>
+                <td class="py-[7px] px-[2px]">Internet หลุด</td>
+                <td class="py-[7px] px-[2px] text-slate-500">Lobby</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-critical">Critical</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">15m</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-progress">กำลังดำเนินการ</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">Network Team</td>
+                <td class="py-[7px] px-[2px] text-slate-500">09:05</td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0183</td>
+                <td class="py-[7px] px-[2px]">Wi-Fi ห้อง 708 ช้า</td>
+                <td class="py-[7px] px-[2px] text-slate-500">Room 708</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-high">High</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">30m</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-medium">รอข้อมูลเพิ่มเติม</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">Network Team</td>
+                <td class="py-[7px] px-[2px] text-slate-500">09:01</td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">SR-2026-0182</td>
+                <td class="py-[7px] px-[2px]">ขอเพิ่ม User Email</td>
+                <td class="py-[7px] px-[2px] text-slate-500">HR Dept.</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-medium">Medium</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">4h</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-pending">รออนุมัติ</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">IT Support</td>
+                <td class="py-[7px] px-[2px] text-slate-500">08:55</td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0181</td>
+                <td class="py-[7px] px-[2px]">PMS Login ไม่ได้</td>
+                <td class="py-[7px] px-[2px] text-slate-500">Front Office</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-critical">Critical</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">15m</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-progress">กำลังดำเนินการ</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">Systems Team</td>
+                <td class="py-[7px] px-[2px] text-slate-500">08:40</td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">SR-2026-0180</td>
+                <td class="py-[7px] px-[2px]">ติดตั้ง Printer</td>
+                <td class="py-[7px] px-[2px] text-slate-500">F&amp;B Office</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-low">Low</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">8h</td>
+                <td class="py-[7px] px-[2px]"><span class="badge b-wait">รอใช้บริการ</span></td>
+                <td class="py-[7px] px-[2px] text-slate-500">IT Support</td>
+                <td class="py-[7px] px-[2px] text-slate-500">08:30</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Upcoming PM Tasks -->
+      <div class="card s5">
+        <div class="card-head"><h3 class="card-title">Upcoming PM Tasks</h3><a class="view-all">View All</a></div>
+        <ul class="px-4 pb-3 divide-y divide-slate-100 dark:divide-slate-800">
+          <li class="flex items-center gap-2 py-[9px]">
+            <i data-lucide="calendar-check" class="w-[15px] h-[15px] text-brand shrink-0"></i>
+            <div class="min-w-0 flex-1 truncate"><span class="text-[9px] font-medium text-ink dark:text-slate-200">PM-UPS-001</span> <span class="text-[9px] text-slate-500">ตรวจสอบ UPS ทั้งหมด</span></div>
+            <span class="text-[9px] text-red-500 whitespace-nowrap">19 พ.ค. 2569</span>
+          </li>
+          <li class="flex items-center gap-2 py-[9px]">
+            <i data-lucide="calendar-check" class="w-[15px] h-[15px] text-brand shrink-0"></i>
+            <div class="min-w-0 flex-1 truncate"><span class="text-[9px] font-medium text-ink dark:text-slate-200">PM-Backup-001</span> <span class="text-[9px] text-slate-500">ตรวจสอบ Backup ระบบ</span></div>
+            <span class="text-[9px] text-red-500 whitespace-nowrap">19 พ.ค. 2569</span>
+          </li>
+          <li class="flex items-center gap-2 py-[9px]">
+            <i data-lucide="calendar-check" class="w-[15px] h-[15px] text-brand shrink-0"></i>
+            <div class="min-w-0 flex-1 truncate"><span class="text-[9px] font-medium text-ink dark:text-slate-200">PM-Firewall-001</span> <span class="text-[9px] text-slate-500">ตรวจสอบ Firewall</span></div>
+            <span class="text-[9px] text-orange-500 whitespace-nowrap">20 พ.ค. 2569</span>
+          </li>
+          <li class="flex items-center gap-2 py-[9px]">
+            <i data-lucide="calendar-check" class="w-[15px] h-[15px] text-brand shrink-0"></i>
+            <div class="min-w-0 flex-1 truncate"><span class="text-[9px] font-medium text-ink dark:text-slate-200">PM-AP-001</span> <span class="text-[9px] text-slate-500">ตรวจสอบ Access Point</span></div>
+            <span class="text-[9px] text-orange-500 whitespace-nowrap">21 พ.ค. 2569</span>
+          </li>
+          <li class="flex items-center gap-2 py-[9px]">
+            <i data-lucide="calendar-check" class="w-[15px] h-[15px] text-brand shrink-0"></i>
+            <div class="min-w-0 flex-1 truncate"><span class="text-[9px] font-medium text-ink dark:text-slate-200">PM-DR-001</span> <span class="text-[9px] text-slate-500">DR Test (Quarterly)</span></div>
+            <span class="text-[9px] text-slate-400 whitespace-nowrap">25 พ.ค. 2569</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- AI Recommendations -->
+      <div class="card s5">
+        <div class="card-head">
+          <h3 class="card-title flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-[14px] h-[14px] text-red-500"></i>AI Recommendations</h3>
+          <a class="view-all">View All</a>
+        </div>
+        <ul class="px-4 pb-3 space-y-2">
+          <li class="flex items-start gap-2 rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <span class="w-[24px] h-[24px] rounded-lg bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center shrink-0"><i data-lucide="wifi" class="w-[13px] h-[13px] text-blue-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9.5px] text-ink dark:text-slate-200 leading-snug">AP-8F-03 มี incident Wi-Fi เกิดขึ้น 8 ครั้งใน 30 วัน</div>
+              <div class="text-[9px] text-slate-400 leading-snug">แนะนำ: ตรวจสอบ Coverage หรือเปลี่ยนอุปกรณ์</div>
+            </div>
+            <button class="text-[9px] px-1.5 py-[3px] rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:border-brand hover:text-brand transition whitespace-nowrap">View Asset</button>
+          </li>
+          <li class="flex items-start gap-2 rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <span class="w-[24px] h-[24px] rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0"><i data-lucide="printer" class="w-[13px] h-[13px] text-slate-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9.5px] text-ink dark:text-slate-200 leading-snug">Printer FO-01 ค่า Repair สูงกว่า 40% ของมูลค่า</div>
+              <div class="text-[9px] text-slate-400 leading-snug">แนะนำ: เปลี่ยนอุปกรณ์</div>
+            </div>
+            <button class="text-[9px] px-1.5 py-[3px] rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:border-brand hover:text-brand transition whitespace-nowrap">View Asset</button>
+          </li>
+          <li class="flex items-start gap-2 rounded-lg border border-slate-200/80 dark:border-slate-800 p-2">
+            <span class="w-[24px] h-[24px] rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center shrink-0"><i data-lucide="file-badge" class="w-[13px] h-[13px] text-emerald-500"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9.5px] text-ink dark:text-slate-200 leading-snug">License Microsoft 365 E3</div>
+              <div class="text-[9px] text-slate-400 leading-snug">แนะนำ: ต่ออายุ License</div>
+            </div>
+            <button class="text-[9px] px-1.5 py-[3px] rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:border-brand hover:text-brand transition whitespace-nowrap">View License</button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- PM Calendar -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">PM Calendar</h3><a class="view-all">View Calendar</a></div>
+        <div class="px-4 pb-4">
+          <div class="text-center text-[10.5px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">พฤษภาคม 2569</div>
+          <div class="grid grid-cols-7 text-center text-[9px] text-slate-400 mb-1">
+            <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[11px] gap-y-1">
+            <span class="py-[3px] text-slate-500">18</span>
+            <span class="py-[3px] rounded-md bg-brand text-white font-semibold">19</span>
+            <span class="py-[3px] text-slate-500">20</span>
+            <span class="py-[3px] text-slate-500">21</span>
+            <span class="py-[3px] text-slate-500">22</span>
+            <span class="py-[3px] text-slate-500">23</span>
+            <span class="py-[3px] text-slate-500">24</span>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+            <div class="text-[10px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">Today (19 พ.ค. 2569)</div>
+            <div class="space-y-1.5">
+              <div class="flex items-start gap-1.5 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-brand mt-[5px] shrink-0"></span><span>09:00 ตรวจสอบ UPS ทั้งหมด (PM-UPS-001)</span></div>
+              <div class="flex items-start gap-1.5 text-[9.5px] text-slate-500"><span class="w-[6px] h-[6px] rounded-full bg-emerald-500 mt-[5px] shrink-0"></span><span>14:00 ตรวจสอบ Backup ระบบ (PM-Backup-001)</span></div>
+            </div>
+            <div class="text-right mt-2"><a class="view-all inline-flex items-center gap-1">View All Tasks <i data-lucide="arrow-right" class="w-3 h-3"></i></a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROW 5 ============ -->
+    <section class="g24">
+
+      <!-- Network Capacity -->
+      <div class="card s7">
+        <div class="card-head"><h3 class="card-title">Network Capacity</h3><a class="view-all">View Details</a></div>
+        <div class="px-4 pb-4 flex items-center gap-2">
+          <div class="space-y-2 shrink-0">
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1.5 w-[74px]">
+              <div class="text-[9px] text-slate-400 leading-tight">Total Capacity</div>
+              <div class="text-[13px] font-bold">995 <span class="text-[9.5px] font-normal text-slate-400">Mbps</span></div>
+            </div>
+            <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1.5 w-[74px]">
+              <div class="text-[9px] text-slate-400 leading-tight">Current Usage</div>
+              <div class="text-[13px] font-bold">412 <span class="text-[9.5px] font-normal text-slate-400">Mbps</span></div>
+            </div>
+          </div>
+
+          <div class="relative w-[94px] h-[94px] shrink-0">
+            <canvas id="netGauge" class="max-w-full"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <div class="text-[17px] font-bold leading-none">72%</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">Utilization</div>
+            </div>
+          </div>
+
+          <ul class="flex-1 space-y-[7px] text-[8.5px] whitespace-nowrap min-w-0">
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#3B82F6]"></span><span class="flex-1 text-slate-500 truncate">Guest Wi-Fi</span><span class="font-medium">45%</span><span class="text-slate-400">(184 Mbps)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#10B981]"></span><span class="flex-1 text-slate-500 truncate">Back Office</span><span class="font-medium">25%</span><span class="text-slate-400">(103 Mbps)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#F59E0B]"></span><span class="flex-1 text-slate-500 truncate">IPTV</span><span class="font-medium">15%</span><span class="text-slate-400">(62 Mbps)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#8B5CF6]"></span><span class="flex-1 text-slate-500 truncate">Meeting</span><span class="font-medium">10%</span><span class="text-slate-400">(41 Mbps)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#94A3B8]"></span><span class="flex-1 text-slate-500 truncate">Others</span><span class="font-medium">5%</span><span class="text-slate-400">(22 Mbps)</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Asset Health Score -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">Asset Health Score</h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 flex items-center gap-2">
+          <div class="relative w-[84px] h-[84px] shrink-0">
+            <canvas id="assetGauge" class="max-w-full"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <div class="text-[17px] font-bold leading-none">82%</div>
+              <div class="text-[9px] text-emerald-600 mt-0.5">Good</div>
+            </div>
+          </div>
+
+          <ul class="space-y-2 text-[7.5px] whitespace-nowrap shrink-0">
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#10B981]"></span><span class="text-slate-500">Good (&gt;80%)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#F59E0B]"></span><span class="text-slate-500">Fair (50-80%)</span></li>
+            <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#EF4444]"></span><span class="text-slate-500">Poor (&lt;50%)</span></li>
+          </ul>
+
+          <div class="flex-1 min-w-0">
+            <div class="text-[10px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">Top Risk Assets</div>
+            <ul class="space-y-[7px] text-[7.5px] whitespace-nowrap">
+              <li class="flex items-center gap-1"><i data-lucide="hard-drive" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">CORE-SW-01</span><span class="font-medium">62%</span><span class="text-red-500">High Risk</span></li>
+              <li class="flex items-center gap-1"><i data-lucide="server" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">SRV-PMS-01</span><span class="font-medium">58%</span><span class="text-red-500">High Risk</span></li>
+              <li class="flex items-center gap-1"><i data-lucide="radio" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">AP-8F-03</span><span class="font-medium">55%</span><span class="text-red-500">High Risk</span></li>
+              <li class="flex items-center gap-1"><i data-lucide="battery-charging" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">UPS-FLB-01</span><span class="font-medium">48%</span><span class="text-red-500">High Risk</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLA Compliance by team -->
+      <div class="card s5">
+        <div class="card-head"><h3 class="card-title">SLA Compliance <span class="card-sub">(By Team)</span></h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4 pt-1 space-y-[11px]">
+          <div class="flex items-center gap-2"><span class="w-[74px] text-[10px] text-slate-600 dark:text-slate-400 shrink-0">Network Team</span><div class="bar-track flex-1"><div class="bar-fill bg-[#10B981]" style="width:95.2%"></div></div><span class="w-[32px] text-right text-[10px] font-medium">95.2%</span></div>
+          <div class="flex items-center gap-2"><span class="w-[74px] text-[10px] text-slate-600 dark:text-slate-400 shrink-0">Systems Team</span><div class="bar-track flex-1"><div class="bar-fill bg-[#10B981]" style="width:93.8%"></div></div><span class="w-[32px] text-right text-[10px] font-medium">93.8%</span></div>
+          <div class="flex items-center gap-2"><span class="w-[74px] text-[10px] text-slate-600 dark:text-slate-400 shrink-0">IT Support</span><div class="bar-track flex-1"><div class="bar-fill bg-[#10B981]" style="width:94.1%"></div></div><span class="w-[32px] text-right text-[10px] font-medium">94.1%</span></div>
+          <div class="flex items-center gap-2"><span class="w-[74px] text-[10px] text-slate-600 dark:text-slate-400 shrink-0">Infrastructure</span><div class="bar-track flex-1"><div class="bar-fill bg-[#10B981]" style="width:92.3%"></div></div><span class="w-[32px] text-right text-[10px] font-medium">92.3%</span></div>
+          <div class="flex items-center gap-2"><span class="w-[74px] text-[10px] text-slate-600 dark:text-slate-400 shrink-0">Helpdesk</span><div class="bar-track flex-1"><div class="bar-fill bg-[#10B981]" style="width:97.6%"></div></div><span class="w-[32px] text-right text-[10px] font-medium">97.6%</span></div>
+          <div class="flex justify-between text-[9px] text-slate-400 pl-[82px] pr-[38px]"><span>0%</span><span>50%</span><span>100%</span></div>
+        </div>
+      </div>
+
+      <!-- CSAT Trend -->
+      <div class="card s6">
+        <div class="card-head"><h3 class="card-title">CSAT Trend</h3><a class="view-all">View All</a></div>
+        <div class="px-4 pb-4">
+          <div class="flex items-center justify-center h-[152px]">
+            <canvas id="csatTrend" class="max-w-full"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-400">
+    <div class="flex items-center gap-2">
+      <span>© 2026 IT Service Pro — Hotel IT Service &amp; Operations Management Platform</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span>Version 1.0.0</span><span class="text-slate-300 dark:text-slate-700">|</span>
+      <a href="#" class="hover:text-brand">Privacy Policy</a><span class="text-slate-300 dark:text-slate-700">|</span>
+      <a href="#" class="hover:text-brand">Terms of Service</a><span class="text-slate-300 dark:text-slate-700">|</span>
+      <a href="#" class="hover:text-brand">Support</a><span class="text-slate-300 dark:text-slate-700">|</span>
+      <a href="https://www.youtube.com/c/BUGpairoj" target="_blank" rel="noopener" class="text-brand hover:underline font-medium">AI Pairoj — by BUGpairoj</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ================= Icons ================= */
+lucide.createIcons();
+
+/* ================= Theme toggle ================= */
+const root = document.documentElement;
+document.getElementById('themeToggle').addEventListener('click', () => {
+  root.classList.toggle('dark');
+  applyChartTheme();
+});
+
+/* ================= Chart.js global ================= */
+Chart.defaults.font.family = "'Prompt', sans-serif";
+Chart.defaults.font.size   = 9;
+Chart.defaults.color       = '#94A3B8';
+const charts = [];
+
+const gridColor = () => root.classList.contains('dark') ? 'rgba(148,163,184,.14)' : 'rgba(148,163,184,.22)';
+
+function applyChartTheme(){
+  charts.forEach(c => {
+    if (c.options.scales) {
+      Object.values(c.options.scales).forEach(s => { if (s.grid) s.grid.color = gridColor(); });
+    }
+    c.update('none');
+  });
+}
+
+/* ---------- Ticket Overview (donut) ---------- */
+charts.push(new Chart(document.getElementById('ticketDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['รอการรับเรื่อง','กำลังดำเนินการ','รอข้อมูลเพิ่มเติม','รออนุมัติ','ปิดแล้ว'],
+    datasets: [{
+      data: [486,402,186,112,98],
+      backgroundColor: ['#3B82F6','#EF4444','#F59E0B','#10B981','#8B5CF6'],
+      borderWidth: 0, hoverOffset: 4
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{display:false}, tooltip:{ bodyFont:{size:10}, titleFont:{size:10} } }
+  }
+}));
+
+/* ---------- SLA Trend (line) ---------- */
+charts.push(new Chart(document.getElementById('slaTrend'), {
+  type: 'line',
+  data: {
+    labels: ['12 พ.ค.','13 พ.ค.','14 พ.ค.','15 พ.ค.','16 พ.ค.','17 พ.ค.','18 พ.ค.'],
+    datasets: [
+      { label:'Ticket ทั้งหมด', data:[120,138,132,152,146,158,162], borderColor:'#3B82F6', backgroundColor:'#3B82F6',
+        borderWidth:2, tension:.35, pointRadius:3, pointBackgroundColor:'#3B82F6', yAxisID:'y' },
+      { label:'ปิด Ticket', data:[78,92,88,104,112,118,126], borderColor:'#10B981', backgroundColor:'#10B981',
+        borderWidth:2, tension:.35, pointRadius:3, pointBackgroundColor:'#10B981', yAxisID:'y' },
+      { label:'SLA Compliance %', data:[82,86,84,90,88,92,94], borderColor:'#8B5CF6', backgroundColor:'#8B5CF6',
+        borderWidth:2, tension:.35, pointRadius:3, pointBackgroundColor:'#8B5CF6', yAxisID:'y1' }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{display:false}, tooltip:{ bodyFont:{size:10}, titleFont:{size:10} } },
+    scales:{
+      x:{ grid:{ display:false }, ticks:{ font:{size:8.5} } },
+      y:{ min:0, max:200, ticks:{ stepSize:50, font:{size:8.5} }, grid:{ color:gridColor(), drawBorder:false } },
+      y1:{ position:'right', min:40, max:100,
+           ticks:{ stepSize:20, font:{size:8.5}, callback:v => v + '%' },
+           grid:{ display:false } }
+    }
+  }
+}));
+
+/* ---------- Hotel Impact (donut) ---------- */
+charts.push(new Chart(document.getElementById('impactDonut'), {
+  type:'doughnut',
+  data:{
+    labels:['High','Moderate','Minor','No Impact'],
+    datasets:[{ data:[128,156,104,40],
+      backgroundColor:['#EF4444','#F97316','#FBBF24','#10B981'], borderWidth:0, hoverOffset:4 }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{display:false}, tooltip:{ bodyFont:{size:10}, titleFont:{size:10} } } }
+}));
+
+/* ---------- Network Capacity (gauge) ---------- */
+charts.push(new Chart(document.getElementById('netGauge'), {
+  type:'doughnut',
+  data:{ labels:['Used','Free'], datasets:[{ data:[72,28],
+    backgroundColor:['#3B82F6','#E2E8F0'], borderWidth:0 }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'76%', rotation:-90, circumference:360,
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} } }
+}));
+
+/* ---------- Asset Health (gauge) ---------- */
+charts.push(new Chart(document.getElementById('assetGauge'), {
+  type:'doughnut',
+  data:{ labels:['Health','Gap'], datasets:[{ data:[82,18],
+    backgroundColor:['#10B981','#E2E8F0'], borderWidth:0 }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'76%', rotation:-90,
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} } }
+}));
+
+/* ---------- CSAT Trend (line) ---------- */
+charts.push(new Chart(document.getElementById('csatTrend'), {
+  type:'line',
+  data:{
+    labels:['12 พ.ค.','13 พ.ค.','14 พ.ค.','15 พ.ค.','16 พ.ค.','17 พ.ค.','18 พ.ค.'],
+    datasets:[{ label:'CSAT', data:[4.6,4.7,4.65,4.75,4.7,4.8,4.8],
+      borderColor:'#F59E0B', backgroundColor:'rgba(245,158,11,.10)',
+      borderWidth:2, tension:.35, pointRadius:3, pointBackgroundColor:'#F59E0B', fill:true }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ bodyFont:{size:10}, titleFont:{size:10} } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{ font:{size:8.5} } },
+      y:{ min:3.5, max:5.0, ticks:{ stepSize:.5, font:{size:8.5} }, grid:{ color:gridColor(), drawBorder:false } }
+    }
+  }
+}));
+</script>
+</body>
+</html>
