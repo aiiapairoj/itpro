@@ -2,11 +2,24 @@
 <html lang="th" class="scroll-smooth">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>IT Service Pro — IT Service Management Dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+
+<!-- ===== PWA ===== -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Hotel IT Service & Operations Management Platform — Service Desk, Assets, PM, SLA Dashboard">
+<meta name="application-name" content="IT Service Pro">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IT Service Pro">
+<link rel="icon" href="assets/icons/favicon.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/Prompt-400-thai.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/Prompt-500-thai.woff2" crossorigin>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -63,7 +76,7 @@ tailwind.config = {
   .g24 { display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:12px; }
   .s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}
   .s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}.s24{grid-column:span 24}
-  @media (max-width:1279px){ .g24>*{grid-column:span 12} }
+  @media (max-width:1535px){ .g24>*{grid-column:span 12} }
   @media (max-width:767px){ .g24>*{grid-column:span 24} }
 
   /* ---------- Scrollbar ---------- */
@@ -71,23 +84,77 @@ tailwind.config = {
   .thin::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9px}
   .dark .thin::-webkit-scrollbar-thumb{background:#334155}
   .thin::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- Safe area (iOS notch / standalone) ---------- */
+  :root{ --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); }
+  @media (display-mode: standalone){ header.app-header{ padding-top:var(--sat); height:calc(62px + var(--sat)); } }
+
+  /* ---------- Mobile bottom navigation ---------- */
+  .mnav      { @apply fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-5; padding-bottom:var(--sab); }
+  .mnav a    { @apply flex flex-col items-center justify-center gap-[3px] py-2 text-[9px] text-slate-400 active:scale-95 transition; }
+  .mnav a.on { @apply text-brand font-medium; }
+  .mnav svg  { width:19px; height:19px; }
+  .mnav .fab { @apply -mt-5; }
+  .mnav .fab span.ring { @apply w-[42px] h-[42px] rounded-full bg-brand text-white flex items-center justify-center shadow-[0_6px_18px_rgba(37,99,235,.45)]; }
+  .mnav .fab svg { stroke:#fff; }
+
+  /* ---------- Responsive typography / density ---------- */
+  @media (max-width:1023px){
+    .card table { font-size:10.5px; }
+    .badge      { @apply text-[9.5px] px-1.5; }
+    .card table th, .card table td { padding-left:6px !important; padding-right:6px !important; }
+  }
+  @media (max-width:767px){
+    .card-title { @apply text-[13px]; }
+    .g24        { gap:10px; }
+    .kpi-num    { @apply text-[22px]; }
+  }
+  /* legend/list กลับมาเป็นขนาดอ่านง่ายบนจอเล็ก */
+  @media (max-width:1023px){
+    .rsp-sm  { font-size:11px !important; }
+    .rsp-sm2 { font-size:10.5px !important; }
+  }
+
+  /* ---------- Toast / banner ---------- */
+  .toast { @apply fixed left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl text-[12px] shadow-lg flex items-center gap-2 transition-all duration-300; bottom:calc(72px + var(--sab)); }
+  @media (min-width:1024px){ .toast{ bottom:24px; } }
+
+  /* เมนูบนมือถืออ่านง่ายขึ้น */
+  @media (max-width:1023px){ .nav-item{ font-size:12.5px; padding:8px 10px; } .nav-item svg{ width:16px; height:16px; } }
+
+  /* hidden ต้องมีผลเหนือ display ของ component */
+  .toast.hidden, #installBar.hidden, #mSearchBar.hidden { display:none !important; }
+
+  /* ---------- Print ---------- */
+  @media print{
+    aside, header.app-header, .mnav, #installBar, #sbOverlay, footer { display:none !important; }
+    body{ background:#fff; } .ml-lg{ margin-left:0 !important; }
+    .card{ break-inside:avoid; box-shadow:none; }
+  }
 </style>
 </head>
 
 <body class="antialiased">
 
 <!-- ============================= SIDEBAR ============================= -->
-<aside class="fixed inset-y-0 left-0 w-[192px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-40">
+<!-- overlay สำหรับ mobile -->
+<div id="sbOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+<aside id="sidebar" class="fixed inset-y-0 left-0 w-[236px] lg:w-[192px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-50
+       -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-2xl lg:shadow-none">
 
   <!-- Logo -->
   <div class="flex items-center gap-2.5 px-3.5 h-[62px] border-b border-slate-100 dark:border-slate-800 shrink-0">
     <div class="w-[34px] h-[34px] rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_3px_10px_rgba(37,99,235,.35)]">
       <i data-lucide="server-cog" class="w-[19px] h-[19px] text-white"></i>
     </div>
-    <div class="leading-tight">
+    <div class="leading-tight flex-1">
       <div class="text-[13.5px] font-bold text-ink dark:text-slate-100">IT Service Pro</div>
       <div class="text-[9.5px] text-slate-400">Hotel IT Operations</div>
     </div>
+    <button id="sbClose" class="lg:hidden w-7 h-7 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">
+      <i data-lucide="x" class="w-4 h-4 text-slate-400"></i>
+    </button>
   </div>
 
   <!-- Menu -->
@@ -175,16 +242,20 @@ tailwind.config = {
 </aside>
 
 <!-- ============================= MAIN ============================= -->
-<div class="ml-[192px] min-h-screen flex flex-col">
+<div class="ml-lg lg:ml-[192px] min-h-screen flex flex-col">
 
   <!-- HEADER -->
-  <header class="sticky top-0 z-30 h-[62px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center gap-4 px-5">
-    <div class="leading-tight">
-      <h1 class="text-[19px] font-bold tracking-tight text-ink dark:text-slate-100">IT SERVICE MANAGEMENT</h1>
-      <p class="text-[10.5px] text-slate-400">Hotel IT Operations &amp; Smart Service Desk</p>
+  <header class="app-header sticky top-0 z-30 h-[62px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 sm:gap-4 px-3 sm:px-5">
+    <button id="sbOpen" class="lg:hidden w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0">
+      <i data-lucide="menu" class="w-[19px] h-[19px] text-slate-600 dark:text-slate-300"></i>
+    </button>
+
+    <div class="leading-tight min-w-0">
+      <h1 class="text-[14px] sm:text-[17px] xl:text-[19px] font-bold tracking-tight text-ink dark:text-slate-100 truncate">IT SERVICE MANAGEMENT</h1>
+      <p class="text-[10.5px] text-slate-400 hidden sm:block">Hotel IT Operations &amp; Smart Service Desk</p>
     </div>
 
-    <div class="flex-1 flex justify-center">
+    <div class="flex-1 hidden md:flex justify-center">
       <div class="relative w-full max-w-[270px]">
         <i data-lucide="search" class="w-[14px] h-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
         <input type="text" placeholder="Search tickets, assets, knowledge..."
@@ -192,7 +263,10 @@ tailwind.config = {
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5">
+    <div class="flex items-center gap-0.5 sm:gap-1.5 ml-auto md:ml-0">
+      <button id="mSearch" class="md:hidden w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+        <i data-lucide="search" class="w-[17px] h-[17px] text-slate-500"></i>
+      </button>
       <button class="relative w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
         <i data-lucide="bell" class="w-[17px] h-[17px] text-slate-500"></i>
         <span class="absolute top-1 right-1 min-w-[15px] h-[15px] px-[3px] rounded-full bg-red-500 text-white text-[9px] font-semibold flex items-center justify-center">8</span>
@@ -201,7 +275,7 @@ tailwind.config = {
         <i data-lucide="mail" class="w-[17px] h-[17px] text-slate-500"></i>
         <span class="absolute top-1 right-0.5 min-w-[16px] h-[15px] px-[3px] rounded-full bg-emerald-500 text-white text-[9px] font-semibold flex items-center justify-center">12</span>
       </button>
-      <button class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+      <button class="hidden sm:flex w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 items-center justify-center transition">
         <i data-lucide="layout-grid" class="w-[17px] h-[17px] text-slate-500"></i>
       </button>
       <button id="themeToggle" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
@@ -209,7 +283,7 @@ tailwind.config = {
         <i data-lucide="sun" class="w-[17px] h-[17px] text-amber-400 hidden dark:block"></i>
       </button>
 
-      <div class="flex items-center gap-2 pl-2 ml-1 border-l border-slate-200 dark:border-slate-700 cursor-pointer">
+      <div class="flex items-center gap-2 pl-1.5 sm:pl-2 ml-1 sm:border-l border-slate-200 dark:border-slate-700 cursor-pointer">
         <div class="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700 flex items-center justify-center overflow-hidden ring-2 ring-white dark:ring-slate-800 shadow">
           <i data-lucide="user-round" class="w-[19px] h-[19px] text-white"></i>
         </div>
@@ -217,16 +291,25 @@ tailwind.config = {
           <div class="text-[12px] font-semibold text-ink dark:text-slate-100">IT Manager</div>
           <div class="text-[9.5px] text-slate-400">Administrator</div>
         </div>
-        <i data-lucide="chevron-down" class="w-[15px] h-[15px] text-slate-400"></i>
+        <i data-lucide="chevron-down" class="w-[15px] h-[15px] text-slate-400 hidden lg:block"></i>
       </div>
     </div>
   </header>
 
+  <!-- แถบค้นหาบนมือถือ -->
+  <div id="mSearchBar" class="md:hidden hidden sticky top-[62px] z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2">
+    <div class="relative">
+      <i data-lucide="search" class="w-[14px] h-[14px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+      <input type="text" placeholder="ค้นหา Ticket, Asset, Knowledge..."
+        class="w-full h-[36px] pl-9 pr-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[12px] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand">
+    </div>
+  </div>
+
   <!-- WORKSPACE -->
-  <main class="flex-1 p-3 space-y-3">
+  <main class="flex-1 p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 pb-24 lg:pb-3">
 
     <!-- ============ KPI ROW ============ -->
-    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+    <section class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-2.5 sm:gap-3">
 
       <!-- 1 -->
       <div class="card relative overflow-hidden p-3.5">
@@ -236,8 +319,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-blue-600">Open Tickets</div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">1,284</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↗</span>12% from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">1,284</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-emerald-500">↗</span>12% <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <i data-lucide="inbox" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-blue-200 dark:text-blue-500/20"></i>
@@ -251,8 +334,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-red-500">Overdue Tickets</div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">86</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-red-500">↗</span>8% from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">86</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-red-500">↗</span>8% <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <i data-lucide="clock" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-red-200 dark:text-red-500/20"></i>
@@ -266,8 +349,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-emerald-600">SLA Compliance</div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">94.6%</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↗</span>16% from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">94.6%</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-emerald-500">↗</span>16% <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <i data-lucide="check" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-emerald-200 dark:text-emerald-500/20"></i>
@@ -281,8 +364,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-sky-600">First Response</div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">8 min</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↘</span>2 min from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">8 min</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-emerald-500">↘</span>2 min <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <i data-lucide="zap" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-sky-200 dark:text-sky-500/20"></i>
@@ -296,8 +379,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-indigo-500">MTTR</div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">2.4 ชม.</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-emerald-500">↘</span>6% from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">2.4 ชม.</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-emerald-500">↘</span>6% <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 transition">
@@ -313,8 +396,8 @@ tailwind.config = {
           </div>
           <div class="min-w-0">
             <div class="text-[11px] font-medium text-amber-500">CSAT <span class="text-slate-400 font-normal">(Avg.)</span></div>
-            <div class="text-[24px] font-bold leading-8 text-ink dark:text-slate-100">4.8 / 5</div>
-            <div class="text-[10px] text-slate-400 flex items-center gap-1"><span class="text-red-500">↘</span>0.2 from last week</div>
+            <div class="kpi-num text-[24px] font-bold leading-8 text-ink dark:text-slate-100">4.8 / 5</div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1 whitespace-nowrap truncate"><span class="text-red-500">↘</span>0.2 <span class="hidden sm:inline">from last week</span></div>
           </div>
         </div>
         <i data-lucide="smile" class="absolute right-3 top-1/2 -translate-y-1/2 w-[26px] h-[26px] text-amber-200 dark:text-amber-500/20"></i>
@@ -517,7 +600,7 @@ tailwind.config = {
       <!-- Hotel Impact -->
       <div class="card s6">
         <div class="card-head"><h3 class="card-title">Hotel Impact <span class="card-sub">(Guest Impact)</span></h3><a class="view-all">View All</a></div>
-        <div class="px-4 pb-4 flex items-center gap-2">
+        <div class="px-4 pb-4 flex flex-wrap items-center gap-2">
           <div class="relative w-[118px] h-[118px] shrink-0">
             <canvas id="impactDonut" class="max-w-full"></canvas>
             <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -525,7 +608,7 @@ tailwind.config = {
               <div class="text-[9.5px] text-slate-400 mt-0.5">Cases</div>
             </div>
           </div>
-          <ul class="flex-1 space-y-2.5 text-[9.5px] whitespace-nowrap">
+          <ul class="rsp-sm flex-1 space-y-2.5 text-[9.5px] whitespace-nowrap">
             <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#EF4444]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">High <span class="text-slate-400">(กระทบรุนแรง)</span></span><span class="font-medium">128</span><span class="text-slate-400">(30%)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#F97316]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">Moderate <span class="text-slate-400">(ปานกลาง)</span></span><span class="font-medium">156</span><span class="text-slate-400">(36%)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[7px] h-[7px] rounded-full bg-[#FBBF24]"></span><span class="flex-1 text-slate-600 dark:text-slate-400">Minor <span class="text-slate-400">(เล็กน้อย)</span></span><span class="font-medium">104</span><span class="text-slate-400">(24%)</span></li>
@@ -572,64 +655,64 @@ tailwind.config = {
               <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-800">
                 <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Ticket ID</th>
                 <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">เรื่อง</th>
-                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Area</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px] hidden 2xl:table-cell">Area</th>
                 <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">Priority</th>
-                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">SLA</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px] hidden 2xl:table-cell">SLA</th>
                 <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">สถานะ</th>
-                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">ผู้รับผิดชอบ</th>
-                <th class="text-left font-medium py-1.5 px-[2px] text-[8px]">อัพเดทล่าสุด</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px] hidden 2xl:table-cell">ผู้รับผิดชอบ</th>
+                <th class="text-left font-medium py-1.5 px-[2px] text-[8px] hidden sm:table-cell">อัพเดทล่าสุด</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0184</td>
                 <td class="py-[7px] px-[2px]">Internet หลุด</td>
-                <td class="py-[7px] px-[2px] text-slate-500">Lobby</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Lobby</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-critical">Critical</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">15m</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">15m</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-progress">กำลังดำเนินการ</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">Network Team</td>
-                <td class="py-[7px] px-[2px] text-slate-500">09:05</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Network Team</td>
+                <td class="hidden sm:table-cell py-[7px] px-[2px] text-slate-500">09:05</td>
               </tr>
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0183</td>
                 <td class="py-[7px] px-[2px]">Wi-Fi ห้อง 708 ช้า</td>
-                <td class="py-[7px] px-[2px] text-slate-500">Room 708</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Room 708</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-high">High</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">30m</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">30m</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-medium">รอข้อมูลเพิ่มเติม</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">Network Team</td>
-                <td class="py-[7px] px-[2px] text-slate-500">09:01</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Network Team</td>
+                <td class="hidden sm:table-cell py-[7px] px-[2px] text-slate-500">09:01</td>
               </tr>
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">SR-2026-0182</td>
                 <td class="py-[7px] px-[2px]">ขอเพิ่ม User Email</td>
-                <td class="py-[7px] px-[2px] text-slate-500">HR Dept.</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">HR Dept.</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-medium">Medium</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">4h</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">4h</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-pending">รออนุมัติ</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">IT Support</td>
-                <td class="py-[7px] px-[2px] text-slate-500">08:55</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">IT Support</td>
+                <td class="hidden sm:table-cell py-[7px] px-[2px] text-slate-500">08:55</td>
               </tr>
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">INC-2026-0181</td>
                 <td class="py-[7px] px-[2px]">PMS Login ไม่ได้</td>
-                <td class="py-[7px] px-[2px] text-slate-500">Front Office</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Front Office</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-critical">Critical</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">15m</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">15m</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-progress">กำลังดำเนินการ</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">Systems Team</td>
-                <td class="py-[7px] px-[2px] text-slate-500">08:40</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">Systems Team</td>
+                <td class="hidden sm:table-cell py-[7px] px-[2px] text-slate-500">08:40</td>
               </tr>
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td class="py-[7px] px-[2px] text-brand font-medium whitespace-nowrap">SR-2026-0180</td>
                 <td class="py-[7px] px-[2px]">ติดตั้ง Printer</td>
-                <td class="py-[7px] px-[2px] text-slate-500">F&amp;B Office</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">F&amp;B Office</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-low">Low</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">8h</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">8h</td>
                 <td class="py-[7px] px-[2px]"><span class="badge b-wait">รอใช้บริการ</span></td>
-                <td class="py-[7px] px-[2px] text-slate-500">IT Support</td>
-                <td class="py-[7px] px-[2px] text-slate-500">08:30</td>
+                <td class="hidden 2xl:table-cell py-[7px] px-[2px] text-slate-500">IT Support</td>
+                <td class="hidden sm:table-cell py-[7px] px-[2px] text-slate-500">08:30</td>
               </tr>
             </tbody>
           </table>
@@ -738,7 +821,7 @@ tailwind.config = {
       <!-- Network Capacity -->
       <div class="card s7">
         <div class="card-head"><h3 class="card-title">Network Capacity</h3><a class="view-all">View Details</a></div>
-        <div class="px-4 pb-4 flex items-center gap-2">
+        <div class="px-4 pb-4 flex flex-wrap items-center gap-2">
           <div class="space-y-2 shrink-0">
             <div class="rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1.5 w-[74px]">
               <div class="text-[9px] text-slate-400 leading-tight">Total Capacity</div>
@@ -758,7 +841,7 @@ tailwind.config = {
             </div>
           </div>
 
-          <ul class="flex-1 space-y-[7px] text-[8.5px] whitespace-nowrap min-w-0">
+          <ul class="rsp-sm2 flex-1 space-y-[7px] text-[8.5px] whitespace-nowrap min-w-0">
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#3B82F6]"></span><span class="flex-1 text-slate-500 truncate">Guest Wi-Fi</span><span class="font-medium">45%</span><span class="text-slate-400">(184 Mbps)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#10B981]"></span><span class="flex-1 text-slate-500 truncate">Back Office</span><span class="font-medium">25%</span><span class="text-slate-400">(103 Mbps)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#F59E0B]"></span><span class="flex-1 text-slate-500 truncate">IPTV</span><span class="font-medium">15%</span><span class="text-slate-400">(62 Mbps)</span></li>
@@ -771,7 +854,7 @@ tailwind.config = {
       <!-- Asset Health Score -->
       <div class="card s6">
         <div class="card-head"><h3 class="card-title">Asset Health Score</h3><a class="view-all">View All</a></div>
-        <div class="px-4 pb-4 flex items-center gap-2">
+        <div class="px-4 pb-4 flex flex-wrap items-center gap-2">
           <div class="relative w-[84px] h-[84px] shrink-0">
             <canvas id="assetGauge" class="max-w-full"></canvas>
             <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -780,7 +863,7 @@ tailwind.config = {
             </div>
           </div>
 
-          <ul class="space-y-2 text-[7.5px] whitespace-nowrap shrink-0">
+          <ul class="rsp-sm2 space-y-2 text-[7.5px] whitespace-nowrap shrink-0">
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#10B981]"></span><span class="text-slate-500">Good (&gt;80%)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#F59E0B]"></span><span class="text-slate-500">Fair (50-80%)</span></li>
             <li class="flex items-center gap-1.5"><span class="w-[6px] h-[6px] rounded-full bg-[#EF4444]"></span><span class="text-slate-500">Poor (&lt;50%)</span></li>
@@ -788,7 +871,7 @@ tailwind.config = {
 
           <div class="flex-1 min-w-0">
             <div class="text-[10px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">Top Risk Assets</div>
-            <ul class="space-y-[7px] text-[7.5px] whitespace-nowrap">
+            <ul class="rsp-sm2 space-y-[7px] text-[7.5px] whitespace-nowrap">
               <li class="flex items-center gap-1"><i data-lucide="hard-drive" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">CORE-SW-01</span><span class="font-medium">62%</span><span class="text-red-500">High Risk</span></li>
               <li class="flex items-center gap-1"><i data-lucide="server" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">SRV-PMS-01</span><span class="font-medium">58%</span><span class="text-red-500">High Risk</span></li>
               <li class="flex items-center gap-1"><i data-lucide="radio" class="w-[11px] h-[11px] text-slate-400 shrink-0"></i><span class="flex-1 text-slate-500 truncate">AP-8F-03</span><span class="font-medium">55%</span><span class="text-red-500">High Risk</span></li>
@@ -838,9 +921,124 @@ tailwind.config = {
   </footer>
 </div>
 
+<!-- ============ MOBILE BOTTOM NAV ============ -->
+<nav class="mnav">
+  <a class="on"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+  <a><i data-lucide="ticket"></i><span>Tickets</span></a>
+  <a class="fab"><span class="ring"><i data-lucide="plus"></i></span><span class="mt-[2px]">แจ้งงาน</span></a>
+  <a><i data-lucide="wrench"></i><span>PM</span></a>
+  <a id="mnavMore"><i data-lucide="menu"></i><span>เมนู</span></a>
+</nav>
+
+<!-- ============ PWA INSTALL BAR ============ -->
+<div id="installBar" class="hidden fixed z-[55] left-3 right-3 lg:left-auto lg:right-5 lg:w-[330px]
+     bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-3 flex items-center gap-3"
+     style="bottom:calc(76px + var(--sab))">
+  <div class="w-[38px] h-[38px] rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0">
+    <i data-lucide="download" class="w-[19px] h-[19px] text-white"></i>
+  </div>
+  <div class="min-w-0 flex-1">
+    <div class="text-[12px] font-semibold text-ink dark:text-slate-100">ติดตั้ง IT Service Pro</div>
+    <div class="text-[10px] text-slate-400 leading-tight">ใช้งานเหมือนแอป เปิดเร็วขึ้น และทำงานออฟไลน์ได้</div>
+  </div>
+  <button id="installBtn" class="text-[11px] px-3 py-1.5 rounded-lg bg-brand text-white font-medium hover:bg-blue-700 transition shrink-0">ติดตั้ง</button>
+  <button id="installClose" class="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0">
+    <i data-lucide="x" class="w-[14px] h-[14px] text-slate-400"></i>
+  </button>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div id="toast" class="toast hidden bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+  <i data-lucide="info" class="w-4 h-4"></i><span id="toastMsg">ข้อความ</span>
+</div>
+
 <script>
 /* ================= Icons ================= */
 lucide.createIcons();
+
+/* ================= Responsive sidebar ================= */
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('sbOverlay');
+const openSidebar  = () => { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden'); document.body.style.overflow='hidden'; };
+const closeSidebar = () => { sidebar.classList.add('-translate-x-full');    overlay.classList.add('hidden');    document.body.style.overflow=''; };
+document.getElementById('sbOpen').addEventListener('click', openSidebar);
+document.getElementById('sbClose').addEventListener('click', closeSidebar);
+document.getElementById('mnavMore').addEventListener('click', openSidebar);
+overlay.addEventListener('click', closeSidebar);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+sidebar.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', () => { if (innerWidth < 1024) closeSidebar(); }));
+addEventListener('resize', () => { if (innerWidth >= 1024) { overlay.classList.add('hidden'); document.body.style.overflow=''; } });
+
+/* ================= Mobile search ================= */
+const mBar = document.getElementById('mSearchBar');
+document.getElementById('mSearch').addEventListener('click', () => {
+  mBar.classList.toggle('hidden');
+  if (!mBar.classList.contains('hidden')) mBar.querySelector('input').focus();
+});
+
+/* ================= Toast ================= */
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+/* ================= PWA : Service Worker ================= */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { scope: './' })
+      .then(reg => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          nw && nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              toast('มีเวอร์ชันใหม่ — รีเฟรชเพื่ออัปเดต', 5000);
+            }
+          });
+        });
+      })
+      .catch(err => console.warn('SW register failed:', err));
+  });
+} else if (location.protocol === 'file:') {
+  console.info('PWA ต้องรันผ่าน http(s) เช่น XAMPP: http://localhost/it-service-pro/');
+}
+
+/* ================= PWA : Install prompt ================= */
+let deferredPrompt = null;
+const installBar = document.getElementById('installBar');
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!sessionStorage.getItem('itsp-install-dismissed')) installBar.classList.remove('hidden');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) { toast('เปิดเมนูเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป"'); return; }
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBar.classList.add('hidden');
+  toast(outcome === 'accepted' ? 'ติดตั้ง IT Service Pro เรียบร้อย' : 'ยกเลิกการติดตั้งแล้ว');
+});
+document.getElementById('installClose').addEventListener('click', () => {
+  installBar.classList.add('hidden');
+  sessionStorage.setItem('itsp-install-dismissed', '1');
+});
+addEventListener('appinstalled', () => { installBar.classList.add('hidden'); toast('เพิ่มลงหน้าจอหลักแล้ว'); });
+
+/* ================= Online / Offline ================= */
+addEventListener('offline', () => toast('ออฟไลน์ — กำลังแสดงข้อมูลที่แคชไว้', 4000));
+addEventListener('online',  () => toast('กลับมาออนไลน์แล้ว — กำลังซิงก์ข้อมูล'));
+
+/* ================= Shortcut จาก manifest ================= */
+(() => {
+  const act = new URLSearchParams(location.search).get('action');
+  const map = { 'new-ticket':'เปิดฟอร์มแจ้ง Ticket ใหม่', 'incident':'เปิดฟอร์มรายงาน Incident',
+                'qr-scan':'เปิดกล้องสแกน QR ทรัพย์สิน', 'checklist':'เปิด Daily IT Checklist' };
+  if (act && map[act]) setTimeout(() => toast(map[act], 3200), 800);
+})();
 
 /* ================= Theme toggle ================= */
 const root = document.documentElement;
@@ -940,6 +1138,11 @@ charts.push(new Chart(document.getElementById('assetGauge'), {
   options:{ responsive:true, maintainAspectRatio:false, cutout:'76%', rotation:-90,
     plugins:{ legend:{display:false}, tooltip:{enabled:false} } }
 }));
+
+/* ---------- ปรับกราฟเมื่อเปลี่ยนขนาดจอ / หมุนจอ ---------- */
+let rzTimer;
+addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(() => charts.forEach(c => c.resize()), 150); });
+addEventListener('orientationchange', () => setTimeout(() => charts.forEach(c => c.resize()), 300));
 
 /* ---------- CSAT Trend (line) ---------- */
 charts.push(new Chart(document.getElementById('csatTrend'), {
